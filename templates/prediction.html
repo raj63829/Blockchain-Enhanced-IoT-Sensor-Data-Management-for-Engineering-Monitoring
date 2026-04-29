@@ -1,0 +1,200 @@
+{% extends 'base.html' %}
+{% block title %}Predict Status{% endblock %}
+{% block extra_css %}
+<style>
+.result-box{
+  border-radius:12px;padding:2rem;text-align:center;
+  margin-top:1.5rem;animation:fadeUp .4s ease;
+}
+.result-box.NORMAL  {background:rgba(0,230,118,.07);border:2px solid rgba(0,230,118,.35)}
+.result-box.WARNING {background:rgba(255,171,0,.07); border:2px solid rgba(255,171,0,.35)}
+.result-box.CRITICAL{background:rgba(255,82,82,.07); border:2px solid rgba(255,82,82,.35)}
+.result-lbl{font-size:.72rem;color:var(--text2);text-transform:uppercase;letter-spacing:.1em}
+.result-status{font-size:2.8rem;font-weight:700;letter-spacing:.05em;margin:.3rem 0}
+.result-status.NORMAL  {color:var(--green)}
+.result-status.WARNING {color:var(--amber)}
+.result-status.CRITICAL{color:var(--red)}
+.preset-btn{background:var(--bg3);border:1px solid var(--border2);color:var(--text2);
+  padding:6px 14px;border-radius:6px;cursor:pointer;font-size:.78rem;font-family:var(--sans);transition:.15s}
+.preset-btn:hover{border-color:var(--cyan);color:var(--cyan)}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="ph">
+  <div class="breadcrumb"><a href="{% url 'home' %}">Home</a> › <a href="{% url 'dashboard' %}">Dashboard</a> › Prediction</div>
+  <div class="ph-title">🔮 Sensor Status Prediction</div>
+  <div class="ph-sub">Enter readings from any of the 20 IoT sensors across 6 locations</div>
+</div>
+
+<div class="g2">
+  <!-- Form -->
+  <div>
+    <div class="card">
+      <div class="card-hd">📡 Sensor Input</div>
+      <form method="post">{% csrf_token %}
+        <div class="g2" style="gap:.9rem">
+          <div class="fgroup">
+            <label class="flabel">Sensor ID</label>{{ form.sensor_id }}
+          </div>
+          <div class="fgroup">
+            <label class="flabel">Location</label>{{ form.location }}
+          </div>
+        </div>
+        <div class="g2" style="gap:.9rem">
+          <div class="fgroup">
+            <label class="flabel">Temperature (°C)</label>{{ form.temperature_c }}
+            <div style="font-size:.7rem;color:var(--text2);margin-top:3px">Normal &lt;35 · Warning 35–40 · Critical &gt;40</div>
+          </div>
+          <div class="fgroup">
+            <label class="flabel">Vibration (g)</label>{{ form.vibration_g }}
+            <div style="font-size:.7rem;color:var(--text2);margin-top:3px">Normal &lt;0.6 · Warning 0.6–0.8 · Critical &gt;0.8</div>
+          </div>
+          <div class="fgroup">
+            <label class="flabel">Pressure (kPa)</label>{{ form.pressure_kpa }}
+            <div style="font-size:.7rem;color:var(--text2);margin-top:3px">Normal 95–115 · Warning 85–95 · Critical &lt;85</div>
+          </div>
+          <div class="fgroup">
+            <label class="flabel">Humidity (%)</label>{{ form.humidity_percent }}
+            <div style="font-size:.7rem;color:var(--text2);margin-top:3px">Normal 30–75 · Warning 75–85 · Critical &gt;85</div>
+          </div>
+          <div class="fgroup">
+            <label class="flabel">Structural Stress (MPa)</label>{{ form.structural_stress_mpa }}
+            <div style="font-size:.7rem;color:var(--text2);margin-top:3px">Normal &lt;60 · Warning 60–90 · Critical &gt;90</div>
+          </div>
+          <div class="fgroup">
+            <label class="flabel">Battery (%)</label>{{ form.battery_percent }}
+            <div style="font-size:.7rem;color:var(--text2);margin-top:3px">Normal &gt;40 · Warning 20–40 · Critical &lt;20</div>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-cyan" style="width:100%;justify-content:center">🔮 Predict Status</button>
+      </form>
+
+      {% if pred_result %}
+      <div class="result-box {{ pred_result }}" id="predResultBox">
+        <div class="result-lbl">Predicted System Status</div>
+        <div class="result-status {{ pred_result }}">
+          {% if pred_result == 'NORMAL' %}✅{% elif pred_result == 'WARNING' %}⚠️{% else %}🚨{% endif %}
+          {{ pred_result }}
+        </div>
+        {% if confidence %}<div style="color:var(--text2);font-size:.88rem">Confidence: <strong style="color:var(--text)">{{ confidence }}%</strong></div>{% endif %}
+        <div style="margin-top:.8rem;font-size:.82rem;color:var(--text2)">
+          {% if pred_result == 'NORMAL' %}All sensor readings within safe operating ranges.
+          {% elif pred_result == 'WARNING' %}One or more sensors approaching critical thresholds. Schedule inspection.
+          {% else %}CRITICAL: Sensor readings indicate potential equipment failure. Immediate action required!{% endif %}
+        </div>
+
+        <!-- ⛓ Store on Ethereum button -->
+        <div style="margin-top:1.2rem;padding-top:1rem;border-top:1px solid rgba(255,255,255,.1)">
+          <button id="ethStoreBtn" onclick="storeOnEth()"
+            style="padding:8px 20px;border-radius:8px;border:none;
+                   background:linear-gradient(135deg,#7c3aed,#a78bfa);
+                   color:#fff;font-weight:600;cursor:pointer;font-size:.82rem">
+            ⛓ Store on Ethereum
+          </button>
+          <div id="ethStoreMsg" style="margin-top:.6rem;font-size:.78rem;display:none"></div>
+        </div>
+      </div>
+
+      <script>
+      const CSRF_TOKEN = '{{ csrf_token }}';
+      const LATEST_LOG_ID = '{{ recent_preds.0.id|default:"" }}';
+
+      async function storeOnEth() {
+        const btn = document.getElementById('ethStoreBtn');
+        const msg = document.getElementById('ethStoreMsg');
+        btn.disabled = true; btn.textContent = '⏳ Storing…';
+        msg.style.display = 'none';
+
+        const payload = { prediction_log_id: LATEST_LOG_ID };
+
+        try {
+          const r = await fetch("{% url 'eth_store' %}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
+            body: JSON.stringify(payload),
+          });
+          const d = await r.json();
+          msg.style.display = 'block';
+          if (d.success) {
+            msg.innerHTML = `<span style="color:#34d399">✅ Stored on Ethereum! Tx: <span style="font-family:var(--mono)">${d.tx_hash.slice(0,18)}…</span>
+              ${d.ipfs_cid ? ' | IPFS: ' + d.ipfs_cid.slice(0,10) + '…' : ''}</span>`;
+          } else {
+            msg.innerHTML = `<span style="color:#f87171">⚠️ ${d.error || 'Failed'}</span>
+              <a href="{% url 'blockchain' %}" style="color:#a78bfa;margin-left:.5rem;font-size:.75rem">View Blockchain →</a>`;
+          }
+        } catch(e) {
+          msg.style.display = 'block';
+          msg.innerHTML = `<span style="color:#f87171">Request error: ${e}</span>`;
+        }
+        btn.disabled = false; btn.textContent = '⛓ Store on Ethereum';
+      }
+      </script>
+      {% endif %}
+
+    </div>
+
+    <!-- Presets -->
+    <div class="card" style="margin-top:1.2rem">
+      <div class="card-hd">⚡ Quick Test Presets</div>
+      <div style="display:flex;gap:.6rem;flex-wrap:wrap">
+        <button class="preset-btn" onclick="fill(28.5,0.45,101.3,65,42,75,'SENSOR_001','Bridge_A')">✅ Typical Normal (Bridge A)</button>
+        <button class="preset-btn" onclick="fill(38.2,0.72,88.4,78,72,35,'SENSOR_008','Bridge_B')">⚠️ Warning (Bridge B)</button>
+        <button class="preset-btn" onclick="fill(43.8,0.95,78.1,87,105,15,'SENSOR_014','Factory_Line_1')">🚨 Critical (Factory)</button>
+        <button class="preset-btn" onclick="fill(30.1,0.38,105,60,55,80,'SENSOR_005','Pipeline_X')">✅ Pipeline Normal</button>
+        <button class="preset-btn" onclick="fill(36.5,0.66,92,80,68,28,'SENSOR_012','Building_1')">⚠️ Building Warning</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent predictions -->
+  <div class="card">
+    <div class="card-hd">🕓 Recent Predictions</div>
+    {% if recent_preds %}
+    <div class="tbl-wrap">
+      <table class="dtbl">
+        <thead><tr><th>Time</th><th>Sensor</th><th>Location</th><th>Temp</th><th>Vibration</th><th>Result</th></tr></thead>
+        <tbody>
+        {% for p in recent_preds %}
+        <tr>
+          <td style="font-size:.72rem;color:var(--text2)">{{ p.created_at|date:"M d H:i" }}</td>
+          <td class="mono cyan">{{ p.sensor_id }}</td>
+          <td>{{ p.location }}</td>
+          <td class="mono">{{ p.temperature_c|floatformat:1 }}°C</td>
+          <td class="mono">{{ p.vibration_g|floatformat:3 }}g</td>
+          <td>
+            {% if p.result == 'NORMAL' %}<span class="badge bn">✅ NORMAL</span>
+            {% elif p.result == 'WARNING' %}<span class="badge bw">⚠️ WARNING</span>
+            {% else %}<span class="badge bc">🚨 CRITICAL</span>{% endif %}
+            {% if p.confidence %}<div style="font-size:.68rem;color:var(--text2);margin-top:2px">{{ p.confidence|floatformat:0 }}% conf.</div>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div style="text-align:center;padding:2rem;color:var(--text2)">
+      <div style="font-size:2rem;margin-bottom:.5rem">🔮</div>
+      <p>No predictions made yet. Try the form!</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function fill(temp, vib, pres, hum, stress, batt, sensor, loc) {
+  document.querySelector('[name="temperature_c"]').value    = temp;
+  document.querySelector('[name="vibration_g"]').value      = vib;
+  document.querySelector('[name="pressure_kpa"]').value     = pres;
+  document.querySelector('[name="humidity_percent"]').value = hum;
+  document.querySelector('[name="structural_stress_mpa"]').value = stress;
+  document.querySelector('[name="battery_percent"]').value  = batt;
+  document.querySelector('[name="sensor_id"]').value        = sensor;
+  document.querySelector('[name="location"]').value         = loc;
+}
+</script>
+{% endblock %}

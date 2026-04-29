@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}IoT Blockchain Monitor{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg:      #05080f;
+  --bg2:     #0b1120;
+  --bg3:     #121c32;
+  --card:    #0e1526;
+  --border:  rgba(255,255,255,0.06);
+  --border2: rgba(255,255,255,0.12);
+  --cyan:    #00e5ff;
+  --green:   #10b981;
+  --amber:   #f59e0b;
+  --red:     #ef4444;
+  --purple:  #8b5cf6;
+  --text:    #f8fafc;
+  --text2:   #94a3b8;
+  --text3:   #475569;
+  --sans:    'Inter', sans-serif;
+  --mono:    'JetBrains Mono', monospace;
+  --glass:   rgba(14, 21, 38, 0.75);
+}
+
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  background-image: radial-gradient(circle at 15% 50%, rgba(139, 92, 246, 0.03) 0%, transparent 25%),
+                    radial-gradient(circle at 85% 30%, rgba(0, 229, 255, 0.03) 0%, transparent 25%);
+  color: var(--text);
+  min-height: 100vh;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── NAV ── */
+nav {
+  position: sticky; top: 0; z-index: 200;
+  height: 64px;
+  background: var(--glass);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 2rem; gap: 1rem;
+}
+.nav-logo {
+  display: flex; align-items: center; gap: 12px;
+  text-decoration: none; color: var(--text); font-weight: 700; font-size: 1rem; letter-spacing: -0.01em;
+  transition: opacity 0.2s;
+}
+.nav-logo:hover { opacity: 0.85; }
+.nav-logo-icon {
+  width: 34px; height: 34px; border-radius: 8px;
+  background: linear-gradient(135deg, var(--cyan), var(--purple));
+  display: flex; align-items: center; justify-content: center; font-size: 16px;
+  box-shadow: 0 4px 12px rgba(139, 92, 246, 0.2);
+}
+.nav-links { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.nav-links a {
+  color: var(--text2); text-decoration: none;
+  padding: 8px 14px; border-radius: 6px; font-size: 0.88rem; font-weight: 500;
+  transition: all 0.2s ease; white-space: nowrap;
+}
+.nav-links a:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+.nav-links a.active { color: var(--text); background: rgba(0,229,255,0.08); font-weight: 600; }
+
+.nav-pill {
+  background: linear-gradient(135deg, var(--cyan), #00bcd4) !important;
+  color: #000 !important;
+  font-weight: 600 !important;
+  border-radius: 6px !important;
+  box-shadow: 0 2px 10px rgba(0, 229, 255, 0.2);
+  margin-left: 8px;
+}
+.nav-pill:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(0, 229, 255, 0.3); }
+
+/* ── LAYOUT ── */
+.page { padding: 2rem 2rem 4rem; max-width: 1440px; margin: 0 auto; }
+
+/* ── ALERTS ── */
+.flash-wrap { margin-bottom: 1.5rem; }
+.flash {
+  padding: 12px 18px; border-radius: 8px; font-size: 0.9rem; font-weight: 500;
+  display: flex; align-items: center; gap: 10px; margin-bottom: 8px;
+  border-left: 4px solid;
+  animation: slideIn 0.3s ease-out forwards;
+}
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(-10px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.flash-success { background: rgba(16, 185, 129, 0.08); border-color: var(--green); color: #34d399; }
+.flash-error   { background: rgba(239, 68, 68, 0.08); border-color: var(--red); color: #f87171; }
+.flash-warning { background: rgba(245, 158, 11, 0.08); border-color: var(--amber); color: #fbbf24; }
+.flash-info    { background: rgba(0, 229, 255, 0.08); border-color: var(--cyan); color: #67e8f9; }
+
+/* ── CARDS ── */
+.card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 1.5rem;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.card-hd {
+  font-size: 0.8rem; font-weight: 700; color: var(--text2);
+  text-transform: uppercase; letter-spacing: 0.08em;
+  padding-bottom: 1rem; margin-bottom: 1.25rem;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px;
+}
+.card-hd span { margin-left: auto; }
+
+/* ── GRID ── */
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+.g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.5rem; }
+.g4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; }
+.gc2 { grid-column: span 2; }
+
+/* ── STAT TILE ── */
+.stat {
+  background: var(--bg2); border: 1px solid var(--border); border-radius: 12px;
+  padding: 1.25rem 1.5rem; display: flex; align-items: center; gap: 1.2rem;
+  transition: border-color 0.2s;
+}
+.stat:hover { border-color: rgba(255,255,255,0.12); }
+.stat-ico {
+  width: 48px; height: 48px; border-radius: 10px; flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.05);
+  display: flex; align-items: center; justify-content: center; font-size: 20px;
+}
+.stat-lbl { font-size: 0.75rem; color: var(--text2); font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px; }
+.stat-val { font-size: 1.85rem; font-weight: 700; font-family: var(--mono); line-height: 1; color: var(--text); }
+
+/* ── TABLES ── */
+.tbl-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid var(--border); }
+.data-table, table.dtbl { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.data-table th, table.dtbl th {
+  background: rgba(255,255,255,0.02); color: var(--text2);
+  font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em;
+  padding: 12px 16px; text-align: left; white-space: nowrap;
+  border-bottom: 1px solid var(--border);
+}
+.data-table td, table.dtbl td {
+  padding: 12px 16px; border-bottom: 1px solid var(--border);
+  font-family: var(--mono); font-size: 0.82rem; color: #cbd5e1;
+}
+.data-table tr:last-child td, table.dtbl tr:last-child td { border-bottom: none; }
+.data-table tr:hover td, table.dtbl tr:hover td { background: rgba(255,255,255,0.015); }
+
+/* ── BUTTONS ── */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 10px 20px; border-radius: 8px;
+  font-family: var(--sans); font-size: 0.88rem; font-weight: 600;
+  cursor: pointer; border: 1px solid transparent; text-decoration: none; transition: all 0.2s ease;
+}
+.btn-cyan { background: var(--cyan); color: #000; box-shadow: 0 4px 12px rgba(0, 229, 255, 0.15); }
+.btn-cyan:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(0, 229, 255, 0.25); filter: brightness(1.1); }
+.btn-ghost { background: transparent; color: var(--text); border: 1px solid var(--border2); }
+.btn-ghost:hover { background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.2); }
+.btn-green { background: var(--green); color: #000; }
+.btn-green:hover { filter: brightness(1.1); }
+.btn-red { background: var(--red); color: #fff; }
+.btn-sm { padding: 6px 14px; font-size: 0.8rem; border-radius: 6px; }
+.btn-row { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; }
+
+/* ── FORMS ── */
+.fgroup { margin-bottom: 1.25rem; }
+.flabel {
+  display: block; font-size: 0.75rem; font-weight: 600; color: var(--text2);
+  text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px;
+}
+.finput {
+  width: 100%; padding: 10px 14px;
+  background: rgba(0, 0, 0, 0.2); border: 1px solid var(--border2);
+  border-radius: 8px; color: var(--text);
+  font-family: var(--sans); font-size: 0.95rem;
+  transition: all 0.2s;
+}
+.finput:focus { outline: none; border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.15); background: rgba(0, 0, 0, 0.4); }
+.finput::placeholder { color: var(--text3); }
+select.finput { cursor: pointer; appearance: auto; }
+select.finput option { background: var(--bg3); }
+.ferr { color: #f87171; font-size: 0.8rem; margin-top: 4px; }
+
+/* ── BADGES ── */
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 4px 10px; border-radius: 20px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.02em;
+}
+.bn { background: rgba(16, 185, 129, 0.12); color: var(--green); border: 1px solid rgba(16, 185, 129, 0.25); }
+.bw { background: rgba(245, 158, 11, 0.12); color: var(--amber); border: 1px solid rgba(245, 158, 11, 0.25); }
+.bc { background: rgba(239, 68, 68, 0.12);  color: var(--red);   border: 1px solid rgba(239, 68, 68, 0.25); }
+.bi { background: rgba(0, 229, 255, 0.12);  color: var(--cyan);  border: 1px solid rgba(0, 229, 255, 0.25); }
+.bp { background: rgba(139, 92, 246, 0.12); color: #c4b5fd;      border: 1px solid rgba(139, 92, 246, 0.25); }
+
+/* ── PAGE HEADER ── */
+.ph { margin-bottom: 2rem; }
+.ph-title { font-size: 1.8rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 0.4rem; color: #fff; }
+.ph-sub { color: var(--text2); font-size: 0.95rem; line-height: 1.6; max-width: 800px; }
+.breadcrumb { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--text3); margin-bottom: 0.8rem; font-weight: 500;}
+.breadcrumb a { color: var(--text2); text-decoration: none; transition: color 0.15s; }
+.breadcrumb a:hover { color: var(--cyan); }
+
+/* ── MISC ── */
+.mono { font-family: var(--mono); }
+.cyan { color: var(--cyan); } .green { color: var(--green); } .amber { color: var(--amber); } .red { color: var(--red); }
+.muted { color: var(--text2); }
+hr.div { border: none; border-top: 1px solid var(--border); margin: 1.5rem 0; }
+.scroll-x { overflow-x: auto; }
+
+/* ── RESPONSIVE ── */
+@media(max-width: 900px) {
+  .g2, .g3, .g4 { grid-template-columns: 1fr; }
+  .gc2 { grid-column: auto; }
+  .page { padding: 1.25rem; }
+  nav { padding: 0 1rem; }
+}
+</style>
+{% block extra_css %}{% endblock %}
+</head>
+<body>
+<nav>
+  <a href="{% url 'home' %}" class="nav-logo">
+    <div class="nav-logo-icon">⛓</div>
+    IoT BlockChain Monitor
+  </a>
+  <div class="nav-links">
+    {% if user.is_authenticated %}
+      <a href="{% url 'dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">Dashboard</a>
+      <a href="{% url 'data_explorer' %}" class="{% if request.resolver_match.url_name == 'data_explorer' %}active{% endif %}">Data</a>
+      <a href="{% url 'run_algorithms' %}" class="{% if request.resolver_match.url_name == 'run_algorithms' %}active{% endif %}">Train</a>
+      <a href="{% url 'results' %}" class="{% if request.resolver_match.url_name == 'results' %}active{% endif %}">Results</a>
+      <a href="{% url 'visualizations' %}" class="{% if request.resolver_match.url_name == 'visualizations' %}active{% endif %}">Charts</a>
+      <a href="{% url 'prediction' %}" class="{% if request.resolver_match.url_name == 'prediction' %}active{% endif %}">Predict</a>
+      <a href="{% url 'blockchain' %}" class="{% if request.resolver_match.url_name == 'blockchain' %}active{% endif %}">Blockchain</a>
+      <span style="color:var(--text3);font-size:.85rem;padding:0 8px;font-weight:500;">{{ user.username }}</span>
+      <a href="{% url 'logout' %}" class="nav-pill">Logout</a>
+    {% else %}
+      <a href="{% url 'login' %}" class="{% if request.resolver_match.url_name == 'login' %}active{% endif %}">Sign In</a>
+      <a href="{% url 'register' %}" class="nav-pill">Get Started</a>
+    {% endif %}
+  </div>
+</nav>
+
+<div class="page">
+  {% if messages %}
+  <div class="flash-wrap">
+    {% for m in messages %}
+    <div class="flash flash-{{ m.tags }}">
+      {% if m.tags == 'success' %}✅{% elif m.tags == 'error' %}❌{% elif m.tags == 'warning' %}⚠️{% else %}ℹ️{% endif %}
+      {{ m }}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% block content %}{% endblock %}
+</div>
+
+<footer style="border-top: 1px solid var(--border); padding: 2rem 1.5rem; text-align: center; color: var(--text3); font-size: 0.8rem; margin-top: 3rem; background: var(--bg2);">
+  <div style="margin-bottom: 8px; font-weight: 500; color: var(--text2);">Blockchain-Enhanced IoT Sensor Monitoring System</div>
+  <div>Powered by Django, Web3, IPFS &amp; scikit-learn</div>
+</footer>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

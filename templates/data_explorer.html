@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block title %}Data Explorer{% endblock %}
+{% block content %}
+<div class="ph">
+  <div class="breadcrumb"><a href="{% url 'home' %}">Home</a> › <a href="{% url 'dashboard' %}">Dashboard</a> › Data Explorer</div>
+  <div class="ph-title">🔍 Data Explorer</div>
+  <div class="ph-sub">Browse all 1,000 IoT sensor records — filter by location, sensor, or status</div>
+</div>
+
+<!-- Filters -->
+<div class="card" style="margin-bottom:1.2rem">
+  <div class="card-hd">🔎 Filter Records</div>
+  <form method="get" style="display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-end">
+    <div class="fgroup" style="margin:0;min-width:180px">
+      <label class="flabel">Location</label>
+      <select name="location" class="finput">
+        <option value="">All Locations</option>
+        {% for l in locations %}<option value="{{ l }}" {% if l == location_filter %}selected{% endif %}>{{ l }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="fgroup" style="margin:0;min-width:150px">
+      <label class="flabel">Sensor ID</label>
+      <select name="sensor" class="finput">
+        <option value="">All Sensors</option>
+        {% for s in sensors %}<option value="{{ s }}" {% if s == sensor_filter %}selected{% endif %}>{{ s }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="fgroup" style="margin:0;min-width:140px">
+      <label class="flabel">Status</label>
+      <select name="status" class="finput">
+        <option value="">All Statuses</option>
+        <option value="NORMAL"   {% if status_filter == 'NORMAL'   %}selected{% endif %}>NORMAL</option>
+        <option value="WARNING"  {% if status_filter == 'WARNING'  %}selected{% endif %}>WARNING</option>
+        <option value="CRITICAL" {% if status_filter == 'CRITICAL' %}selected{% endif %}>CRITICAL</option>
+      </select>
+    </div>
+    <button type="submit" class="btn btn-cyan btn-sm">Apply Filter</button>
+    <a href="{% url 'data_explorer' %}" class="btn btn-ghost btn-sm">Clear</a>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-hd">
+    📋 Records
+    <span style="font-size:.72rem;color:var(--text2);margin-left:auto">
+      Showing first 50 of <strong class="cyan">{{ total_filtered }}</strong> matched records
+    </span>
+  </div>
+  <div class="tbl-wrap">
+    {{ preview|safe }}
+  </div>
+</div>
+{% endblock %}

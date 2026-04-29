@@ -1,0 +1,203 @@
+{% extends 'base.html' %}
+{% block title %}ML Results{% endblock %}
+{% block content %}
+<div class="ph">
+  <div class="breadcrumb"><a href="{% url 'home' %}">Home</a> › <a href="{% url 'dashboard' %}">Dashboard</a> › Results</div>
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem">
+    <div>
+      <div class="ph-title">📈 Model Performance Results</div>
+      <div class="ph-sub">IoT Sensor Dataset — 4 algorithms, 80/20 train-test split, stratified</div>
+    </div>
+    <div class="btn-row">
+      <a href="{% url 'run_algorithms' %}" class="btn btn-ghost btn-sm">🔄 Retrain</a>
+      <a href="{% url 'prediction' %}" class="btn btn-cyan btn-sm">🔮 Predict →</a>
+    </div>
+  </div>
+</div>
+
+{% if not ml_results %}
+<div class="card" style="text-align:center;padding:3rem">
+  <div style="font-size:3rem;margin-bottom:1rem">🤖</div>
+  <p class="muted" style="margin-bottom:1rem">No trained models yet.</p>
+  <a href="{% url 'run_algorithms' %}" class="btn btn-cyan">▶ Train All Algorithms</a>
+</div>
+{% else %}
+
+<!-- Best Model Banner -->
+{% if best %}
+<div class="card" style="margin-bottom:1.2rem;border-color:rgba(0,229,255,.35);background:rgba(0,229,255,.04)">
+  <div style="display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap">
+    <div style="font-size:3rem">🏆</div>
+    <div>
+      <div class="muted" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.1em">Best Performing Model</div>
+      <div style="font-size:1.6rem;font-weight:700;margin:.2rem 0">{{ best.get_algorithm_display }}</div>
+      <div style="display:flex;gap:.7rem;flex-wrap:wrap">
+        <span class="badge bi">Accuracy&nbsp;{{ best_metrics.accuracy|floatformat:2 }}</span>
+        <span class="badge bn">Precision&nbsp;{{ best_metrics.precision|floatformat:2 }}</span>
+        <span class="badge bp">Recall&nbsp;{{ best_metrics.recall|floatformat:2 }}</span>
+        <span class="badge bw">F1 Score&nbsp;{{ best_metrics.f1_score|floatformat:2 }}</span>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Comparison table -->
+<div class="card" style="margin-bottom:1.2rem">
+  <div class="card-hd">📊 Algorithm Comparison</div>
+  <div class="tbl-wrap">
+    <table class="dtbl">
+      <thead><tr><th>Algorithm</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1 Score</th><th>Rank</th></tr></thead>
+      <tbody>
+      {% for row in result_rows %}
+      <tr {% if row.obj == best %}style="background:rgba(0,229,255,.04)"{% endif %}>
+        <td><strong>{{ row.obj.get_algorithm_display }}</strong>{% if row.obj == best %}&nbsp;<span class="badge bi">Best</span>{% endif %}</td>
+        <td>
+          <span class="mono {% if row.accuracy_pct > 90 %}green{% elif row.accuracy_pct > 75 %}amber{% else %}red{% endif %}">{{ row.accuracy_pct|floatformat:2 }}</span>
+          <div style="height:3px;background:var(--border);border-radius:2px;width:80px;margin-top:3px">
+            <div style="height:100%;width:{{ row.accuracy_pct|floatformat:0 }}%;background:var(--green);border-radius:2px"></div>
+          </div>
+        </td>
+        <td class="mono">{{ row.precision_pct|floatformat:2 }}</td>
+        <td class="mono">{{ row.recall_pct|floatformat:2 }}</td>
+        <td class="mono">{{ row.f1_pct|floatformat:2 }}</td>
+        <td><span class="badge bp">{{ row.rank }}</span></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="g2" style="margin-bottom:1.2rem">
+  <div class="card"><div class="card-hd">📊 Accuracy Comparison</div><canvas id="accChart" height="260"></canvas></div>
+  <div class="card"><div class="card-hd">📉 All Metrics (% ×100)</div><canvas id="multiChart" height="260"></canvas></div>
+</div>
+
+<div class="g2" style="margin-bottom:1.2rem">
+  <div class="card">
+    <div class="card-hd">🔲 Confusion Matrix — {{ best.get_algorithm_display }}</div>
+    <canvas id="cmChart" height="280"></canvas>
+  </div>
+  <div class="card">
+    <div class="card-hd">🌳 Feature Importance (Random Forest)</div>
+    <canvas id="featChart" height="280"></canvas>
+  </div>
+</div>
+
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+Chart.defaults.color = '#6b82a8';
+Chart.defaults.font.family = 'IBM Plex Sans';
+
+const algoNames = {{ algo_names_json|safe }};
+const accs      = {{ accuracies_json|safe }};
+const precs     = {{ precisions_json|safe }};
+const recs      = {{ recalls_json|safe }};
+const f1s       = {{ f1_scores_json|safe }};
+const cmData    = {{ cm_data_json|safe }};
+const lblNames  = {{ label_names_json|safe }};
+const featLbls  = {{ feat_labels_json|safe }};
+const featVals  = {{ feat_values_json|safe }};
+
+const barColors = ['rgba(0,229,255,.75)','rgba(124,77,255,.75)','rgba(0,230,118,.75)','rgba(255,171,0,.75)'];
+const borderColors = ['#00e5ff','#7c4dff','#00e676','#ffab00'];
+
+// Accuracy bar
+new Chart(document.getElementById('accChart'), {
+  type: 'bar',
+  data: {
+    labels: algoNames,
+    datasets: [{ label: 'Accuracy (%)', data: accs,
+      backgroundColor: barColors, borderColor: borderColors, borderWidth:2, borderRadius:5 }]
+  },
+  options: {
+    responsive: true,
+    scales: {
+      y: { min: Math.max(0, Math.min(...accs)-5), max: 100, grid:{ color:'#1a2744' }, ticks:{ callback:v=>v+'%' }},
+      x: { grid:{ display:false } }
+    },
+    plugins: { legend:{ display:false } }
+  }
+});
+
+// Multi-metric grouped bar
+new Chart(document.getElementById('multiChart'), {
+  type: 'bar',
+  data: {
+    labels: algoNames,
+    datasets: [
+      { label:'Accuracy',  data: accs,  backgroundColor:'rgba(0,229,255,.7)',  borderRadius:3 },
+      { label:'Precision', data: precs, backgroundColor:'rgba(124,77,255,.7)', borderRadius:3 },
+      { label:'Recall',    data: recs,  backgroundColor:'rgba(0,230,118,.7)',  borderRadius:3 },
+      { label:'F1 Score',  data: f1s,   backgroundColor:'rgba(255,171,0,.7)',  borderRadius:3 },
+    ]
+  },
+  options: {
+    responsive: true,
+    scales: {
+      y: { grid:{ color:'#1a2744' }, ticks:{ callback:v=>v+'%' }},
+      x: { grid:{ display:false } }
+    },
+    plugins: { legend:{ labels:{ boxWidth:10 } } }
+  }
+});
+
+// Confusion matrix heatmap via scatter
+const n = cmData.length;
+const heatPts = [], heatClr = [];
+for(let i=0;i<n;i++){
+  for(let j=0;j<n;j++){
+    const v = cmData[i][j];
+    const mx = Math.max(...cmData.flat());
+    const alpha = mx>0 ? 0.15 + (v/mx)*0.7 : 0.15;
+    heatPts.push({ x:j, y:n-1-i, v });
+    heatClr.push(i===j ? `rgba(0,230,118,${alpha})` : `rgba(255,82,82,${alpha})`);
+  }
+}
+new Chart(document.getElementById('cmChart'), {
+  type: 'scatter',
+  data: { datasets: [{ data: heatPts, backgroundColor: heatClr, pointRadius: 28, pointHoverRadius:30 }] },
+  options: {
+    responsive: true,
+    scales: {
+      x: { min:-0.5, max:n-0.5, grid:{display:false},
+           ticks:{ callback:v=>lblNames[v]||'', stepSize:1, font:{size:10} },
+           title:{ display:true, text:'Predicted', color:'#6b82a8' }},
+      y: { min:-0.5, max:n-0.5, grid:{display:false},
+           ticks:{ callback:v=>lblNames[n-1-v]||'', stepSize:1, font:{size:10} },
+           title:{ display:true, text:'Actual', color:'#6b82a8' }}
+    },
+    plugins: {
+      legend:{ display:false },
+      tooltip:{ callbacks:{ label:ctx=>{
+        const d=ctx.raw; return `Actual: ${lblNames[n-1-d.y]} | Pred: ${lblNames[d.x]} | n=${d.v}`;
+      }}}
+    }
+  }
+});
+
+// Feature importance horizontal bar
+new Chart(document.getElementById('featChart'), {
+  type: 'bar',
+  data: {
+    labels: featLbls,
+    datasets: [{ label:'Importance (%)', data: featVals,
+      backgroundColor: featVals.map((_,i)=>i===0?'rgba(0,229,255,.85)':'rgba(0,229,255,.4)'),
+      borderRadius: 4 }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    scales: {
+      x: { grid:{ color:'#1a2744' }, ticks:{ callback:v=>v+'%' }},
+      y: { grid:{ display:false }, ticks:{ font:{size:10} } }
+    },
+    plugins: { legend:{ display:false } }
+  }
+});
+</script>
+{% endblock %}

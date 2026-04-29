@@ -1,0 +1,156 @@
+{% extends 'base.html' %}
+{% block title %}Register{% endblock %}
+{% block extra_css %}
+<style>
+.auth-wrap{
+  max-width:520px;
+  margin:2.6rem auto;
+  position:relative;
+}
+.auth-wrap::before{
+  content:'';
+  position:absolute;
+  top:-90px;
+  left:50%;
+  transform:translateX(-50%);
+  width:520px;
+  height:220px;
+  pointer-events:none;
+  background:radial-gradient(ellipse,rgba(0,229,255,.12) 0%,rgba(0,229,255,.04) 45%,transparent 75%);
+  filter:blur(10px);
+}
+.auth-card{
+  position:relative;
+  z-index:1;
+  background:linear-gradient(180deg,rgba(19,30,52,.92) 0%,rgba(14,24,45,.95) 100%);
+  border:1px solid rgba(0,229,255,.18);
+  border-radius:16px;
+  padding:2rem 2rem 1.5rem;
+  box-shadow:0 18px 40px rgba(0,0,0,.28);
+}
+.auth-head{margin-bottom:1.3rem}
+.auth-kicker{
+  display:inline-flex;
+  align-items:center;
+  font-size:.67rem;
+  letter-spacing:.09em;
+  text-transform:uppercase;
+  color:var(--cyan);
+  font-weight:700;
+  padding:4px 10px;
+  border-radius:18px;
+  border:1px solid rgba(0,229,255,.25);
+  background:rgba(0,229,255,.08);
+}
+.auth-title{
+  font-size:1.7rem;
+  font-weight:700;
+  line-height:1.2;
+  margin:.8rem 0 .4rem;
+}
+.auth-sub{
+  color:var(--text2);
+  font-size:.9rem;
+  line-height:1.5;
+  margin:0;
+}
+.auth-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:.8rem;
+}
+.auth-grid .fgroup{margin-bottom:0}
+.fgroup{margin-bottom:.85rem}
+.flabel{margin-bottom:6px}
+.auth-card .form-control{
+  width:100%;
+  padding:10px 12px;
+  border-radius:9px;
+  border:1px solid var(--border2);
+  background:rgba(10,16,30,.85);
+  color:var(--text);
+  font-family:var(--sans);
+  font-size:.9rem;
+  transition:border-color .2s, box-shadow .2s, background .2s;
+}
+.auth-card .form-control::placeholder{color:var(--text3)}
+.auth-card .form-control:focus{
+  outline:none;
+  border-color:var(--cyan);
+  box-shadow:0 0 0 3px rgba(0,229,255,.12);
+  background:rgba(9,14,25,.95);
+}
+.form-note{
+  font-size:.75rem;
+  color:var(--text3);
+  margin-top:-2px;
+  margin-bottom:.65rem;
+}
+.cta-btn{
+  width:100%;
+  justify-content:center;
+  margin-top:.55rem;
+  padding:10px 16px;
+  font-size:.86rem;
+  border-radius:9px;
+}
+.auth-foot{
+  text-align:center;
+  margin-top:1rem;
+  padding-top:.9rem;
+  border-top:1px solid var(--border);
+  font-size:.82rem;
+  color:var(--text2);
+}
+.auth-foot a{color:var(--cyan);text-decoration:none}
+.auth-foot a:hover{text-decoration:underline}
+ul.errs{
+  list-style:none;
+  margin:5px 0 0;
+  padding:0;
+}
+ul.errs li{
+  color:#ff8a80;
+  font-size:.75rem;
+}
+@media (max-width:640px){
+  .auth-wrap{margin:1.4rem auto}
+  .auth-card{padding:1.4rem 1.1rem 1.1rem}
+  .auth-grid{grid-template-columns:1fr}
+}
+</style>
+{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-head">
+      <div class="auth-kicker">Secure Signup</div>
+      <div class="auth-title">Create your account</div>
+      <div class="auth-sub">Access real-time monitoring, model analytics, and blockchain-backed integrity records.</div>
+    </div>
+    <form method="post">{% csrf_token %}
+      <div class="auth-grid">
+        <div class="fgroup"><label class="flabel">Username</label>
+          {{ form.username }}
+          {% if form.username.errors %}<ul class="errs">{% for e in form.username.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+        <div class="fgroup"><label class="flabel">Email</label>
+          {{ form.email }}
+          {% if form.email.errors %}<ul class="errs">{% for e in form.email.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+      </div>
+      <div class="fgroup"><label class="flabel">Password</label>
+        {{ form.password1 }}
+        <div class="form-note">Use at least 8 characters with a mix of letters and numbers.</div>
+        {% if form.password1.errors %}<ul class="errs">{% for e in form.password1.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+      <div class="fgroup"><label class="flabel">Confirm Password</label>
+        {{ form.password2 }}
+        {% if form.password2.errors %}<ul class="errs">{% for e in form.password2.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+      <button type="submit" class="btn btn-cyan cta-btn">Create Account</button>
+    </form>
+    <div class="auth-foot">Already registered? <a href="{% url 'login' %}">Login here</a></div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+{% block title %}Upload Dataset – IoT Monitor{% endblock %}
+
+{% block extra_css %}
+<style>
+.upload-wrap { max-width: 680px; margin: 0 auto; }
+.drop-zone {
+    border: 2px dashed var(--border);
+    border-radius: 16px;
+    padding: 3rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s;
+    background: var(--bg2);
+    margin-bottom: 1.5rem;
+}
+.drop-zone:hover, .drop-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(0,212,255,0.05);
+}
+.drop-icon { font-size: 3rem; margin-bottom: 1rem; }
+.drop-text { color: var(--text2); margin-bottom: 0.5rem; }
+.drop-hint { font-size: 0.82rem; color: #475569; }
+.info-box {
+    background: rgba(0,212,255,0.05);
+    border: 1px solid rgba(0,212,255,0.2);
+    border-radius: 10px;
+    padding: 1rem 1.2rem;
+    font-size: 0.88rem;
+    color: var(--text2);
+    margin-bottom: 1.5rem;
+}
+.info-box strong { color: var(--accent); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="breadcrumb"><a href="{% url 'home' %}">Home</a> › <a href="{% url 'dashboard' %}">Dashboard</a> › Upload</div>
+    <div class="page-title">⬆️ Upload Dataset</div>
+    <div class="page-subtitle">Upload a CSV file containing IoT sensor readings</div>
+</div>
+
+<div class="upload-wrap">
+    <div class="info-box">
+        <strong>Expected CSV Columns:</strong> temperature, vibration, pressure, humidity, structural_stress, <strong>status</strong> (or any target column).<br>
+        <span style="margin-top:4px; display:block;">Don't have a dataset? <a href="{% url 'download_sample' %}" style="color:var(--accent);">⬇️ Download our sample CSV</a> to try the system.</span>
+    </div>
+
+    <div class="card">
+        <form method="post" enctype="multipart/form-data" id="uploadForm">
+            {% csrf_token %}
+            <div class="form-group">
+                <label class="form-label">Dataset Name</label>
+                {{ form.name }}
+            </div>
+
+            <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+                <div class="drop-icon">📄</div>
+                <div class="drop-text" id="dropText">Click to select CSV file or drag & drop here</div>
+                <div class="drop-hint">Only .csv files supported</div>
+            </div>
+
+            <div style="display:none;">
+                {{ form.file }}
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Target Column (Optional)</label>
+                {{ form.target_column }}
+                <small style="color:var(--text2); font-size:0.8rem;">Leave blank to auto-detect ('status' or last column)</small>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center;">
+                ⬆️ Upload & Process Dataset
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Fix file input ID
+document.querySelector('input[type="file"]').id = 'fileInput';
+
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+const dropText = document.getElementById('dropText');
+
+fileInput.addEventListener('change', () => {
+    if (fileInput.files.length > 0) {
+        dropText.textContent = `✅ Selected: ${fileInput.files[0].name}`;
+        dropZone.style.borderColor = 'var(--accent3)';
+    }
+});
+
+dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    const files = e.dataTransfer.files;
+    if (files.length > 0 && files[0].name.endsWith('.csv')) {
+        const dt = new DataTransfer();
+        dt.items.add(files[0]);
+        fileInput.files = dt.files;
+        dropText.textContent = `✅ Selected: ${files[0].name}`;
+        dropZone.style.borderColor = 'var(--accent3)';
+    }
+});
+</script>
+{% endblock %}

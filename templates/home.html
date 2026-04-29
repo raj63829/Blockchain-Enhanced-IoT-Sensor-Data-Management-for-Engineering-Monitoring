@@ -1,0 +1,421 @@
+{% extends 'base.html' %}
+{% block title %}Home – IoT Blockchain Monitor{% endblock %}
+
+{% block extra_css %}
+<style>
+/* Modern Home Page Styling */
+.hero {
+  min-height: calc(100vh - 100px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 4rem 1.5rem;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Dynamic animated background glow */
+.hero::before {
+  content: '';
+  position: absolute;
+  top: -150px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 1200px;
+  height: 800px;
+  background: radial-gradient(circle, rgba(0, 229, 255, 0.08) 0%, rgba(124, 77, 255, 0.05) 40%, transparent 70%);
+  pointer-events: none;
+  animation: pulseGlow 8s infinite alternate ease-in-out;
+}
+
+@keyframes pulseGlow {
+  0%   { opacity: 0.6; transform: translateX(-50%) scale(0.95); }
+  100% { opacity: 1; transform: translateX(-50%) scale(1.05); }
+}
+
+/* Pill badge */
+.hero-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 18px;
+  border: 1px solid rgba(0, 229, 255, 0.4);
+  border-radius: 30px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #00e5ff;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 2rem;
+  background: rgba(0, 229, 255, 0.08);
+  box-shadow: 0 0 20px rgba(0, 229, 255, 0.1);
+  backdrop-filter: blur(10px);
+  animation: slideDown 0.6s ease-out;
+}
+
+.hero-tag i {
+  font-size: 1.1em;
+}
+
+/* Typography */
+.hero h1 {
+  font-size: clamp(2.5rem, 6vw, 4.5rem);
+  font-weight: 800;
+  line-height: 1.1;
+  margin-bottom: 1.5rem;
+  max-width: 900px;
+  letter-spacing: -0.02em;
+  animation: fadeUp 0.8s ease-out 0.1s both;
+}
+
+.hero h1 em {
+  font-style: normal;
+  background: linear-gradient(135deg, #00e5ff, #7c4dff, #00e5ff);
+  background-size: 200% 200%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: gradientFlow 5s ease infinite;
+}
+
+@keyframes gradientFlow {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.hero p {
+  color: var(--text2);
+  font-size: 1.1rem;
+  max-width: 650px;
+  line-height: 1.8;
+  margin-bottom: 2.5rem;
+  animation: fadeUp 0.8s ease-out 0.2s both;
+}
+
+/* Buttons */
+.hero-btns {
+  display: flex;
+  gap: 1.2rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-bottom: 4rem;
+  animation: fadeUp 0.8s ease-out 0.3s both;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #00bcd4, #0052cc);
+  color: white;
+  padding: 12px 28px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 1rem;
+  text-decoration: none;
+  box-shadow: 0 4px 15px rgba(0, 188, 212, 0.3);
+  transition: all 0.3s ease;
+  border: 1px solid transparent;
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(0, 188, 212, 0.5);
+  background: linear-gradient(135deg, #00bcd4, #0b69ff);
+  color: white;
+}
+
+.btn-secondary {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  padding: 12px 28px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 1rem;
+  text-decoration: none;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
+  transition: all 0.3s ease;
+}
+
+.btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.2);
+  transform: translateY(-2px);
+  color: #fff;
+}
+
+/* KPI Bar (Glassmorphism) */
+.kpi-row {
+  display: flex;
+  gap: 2.5rem;
+  justify-content: center;
+  flex-wrap: wrap;
+  padding: 2rem 3rem;
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 20px;
+  width: 100%;
+  max-width: 900px;
+  margin-bottom: 5rem;
+  backdrop-filter: blur(16px);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  animation: fadeUp 0.8s ease-out 0.4s both;
+}
+
+.kpi-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  position: relative;
+}
+
+/* Add dividing lines between items */
+.kpi-item:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  right: -1.25rem;
+  top: 15%;
+  height: 70%;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.kpi-num {
+  font-size: 2.5rem;
+  font-weight: 800;
+  font-family: 'JetBrains Mono', var(--mono);
+  background: linear-gradient(to bottom, #fff, #a5b4fc);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  line-height: 1;
+}
+
+.kpi-lbl {
+  font-size: 0.75rem;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 600;
+}
+
+/* Features Grid */
+.feats-container {
+  width: 100%;
+  max-width: 1200px;
+  animation: fadeUp 0.8s ease-out 0.5s both;
+}
+
+.feats-header {
+  margin-bottom: 2.5rem;
+  font-size: 2rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.feats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 1.5rem;
+}
+
+/* Glassmorphic Feature Cards */
+.feat {
+  background: rgba(30, 41, 59, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 16px;
+  padding: 2rem;
+  text-align: left;
+  transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  backdrop-filter: blur(10px);
+  position: relative;
+  overflow: hidden;
+}
+
+/* Hover glow effect */
+.feat::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: radial-gradient(800px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(255, 255, 255, 0.06), transparent 40%);
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+
+.feat:hover {
+  border-color: rgba(0, 229, 255, 0.4);
+  transform: translateY(-8px);
+  box-shadow: 0 15px 30px rgba(0, 0, 0, 0.3), 0 0 20px rgba(0, 229, 255, 0.1);
+  background: rgba(30, 41, 59, 0.7);
+}
+
+.feat:hover::before {
+  opacity: 1;
+}
+
+.feat-ico {
+  width: 54px;
+  height: 54px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.6rem;
+  margin-bottom: 1.2rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+  transition: transform 0.3s ease;
+}
+
+.feat:hover .feat-ico {
+  transform: scale(1.1) rotate(5deg);
+  background: rgba(0, 229, 255, 0.1);
+  border-color: rgba(0, 229, 255, 0.3);
+}
+
+.feat h3 {
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin-bottom: 0.6rem;
+  color: #fff;
+  letter-spacing: 0.02em;
+}
+
+.feat p {
+  color: #94a3b8;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  margin: 0;
+}
+
+/* Animations */
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .hero { padding: 3rem 1rem; }
+  .kpi-row { gap: 1.5rem; padding: 1.5rem; }
+  .kpi-item:not(:last-child)::after { display: none; } /* Hide dividing lines on mobile */
+  .feats { grid-template-columns: 1fr; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="hero">
+  <div class="hero-tag">
+    <span>⛓</span> Blockchain-Secured &nbsp;·&nbsp; <span>🤖</span> AI-Powered
+  </div>
+  
+  <h1>IoT Sensor Data<br><em>Monitoring &amp; Analysis</em></h1>
+  
+  <p>Upload, explore, and analyze real engineering sensor data from 20 IoT devices across 6 locations. Train cutting-edge ML models, visualize complex patterns, and detect anomalies in real-time.</p>
+  
+  <div class="hero-btns">
+    {% if user.is_authenticated %}
+      <a href="{% url 'dashboard' %}" class="btn-primary">Launch Dashboard &rarr;</a>
+      <a href="{% url 'prediction' %}" class="btn-secondary">Test Prediction</a>
+    {% else %}
+      <a href="{% url 'register' %}" class="btn-primary">Get Started Free &rarr;</a>
+      <a href="{% url 'login' %}" class="btn-secondary">Sign In</a>
+    {% endif %}
+  </div>
+  
+  <div class="kpi-row">
+    <div class="kpi-item">
+      <div class="kpi-num">1k+</div>
+      <div class="kpi-lbl">Sensor Records</div>
+    </div>
+    <div class="kpi-item">
+      <div class="kpi-num">20</div>
+      <div class="kpi-lbl">IoT Devices</div>
+    </div>
+    <div class="kpi-item">
+      <div class="kpi-num">6</div>
+      <div class="kpi-lbl">Locations</div>
+    </div>
+    <div class="kpi-item">
+      <div class="kpi-num">4</div>
+      <div class="kpi-lbl">ML Models</div>
+    </div>
+    <div class="kpi-item">
+      <div class="kpi-num">WEB3</div>
+      <div class="kpi-lbl">On-Chain Data</div>
+    </div>
+  </div>
+  
+  <div class="feats-container">
+    <div class="feats">
+      <!-- Feature 1 -->
+      <div class="feat">
+        <div class="feat-ico">🛡️</div>
+        <h3>Dual-Layer Blockchain</h3>
+        <p>SHA-256 local hashing combined with Ethereum smart contract verification for ultimate, tamper-proof data provenance.</p>
+      </div>
+      
+      <!-- Feature 2 -->
+      <div class="feat">
+        <div class="feat-ico">🧠</div>
+        <h3>Advanced Machine Learning</h3>
+        <p>Train Logistic Regression, Decision Trees, Random Forest, and SVM models simultaneously with comprehensive metric comparisons.</p>
+      </div>
+      
+      <!-- Feature 3 -->
+      <div class="feat">
+        <div class="feat-ico">📈</div>
+        <h3>Rich Analytics Dashboard</h3>
+        <p>Interactive time-series sensor plots, confusion matrices, feature importance mappings, and detailed correlation heatmaps.</p>
+      </div>
+      
+      <!-- Feature 4 -->
+      <div class="feat">
+        <div class="feat-ico">⚡</div>
+        <h3>Real-time Inference</h3>
+        <p>Input live sensor parameters from any monitored location to instantly compute system health status and confidence scores.</p>
+      </div>
+      
+      <!-- Feature 5 -->
+      <div class="feat">
+        <div class="feat-ico">🔍</div>
+        <h3>Deep Data Exploration</h3>
+        <p>Filter thousands of telemetry records by device ID, operational status, or geographic zone. Paginated, high-performance data grids.</p>
+      </div>
+      
+      <!-- Feature 6 -->
+      <div class="feat">
+        <div class="feat-ico">🌐</div>
+        <h3>IPFS Telemetry Sync</h3>
+        <p>Sensor payloads are automatically pinned to the InterPlanetary File System (IPFS), ensuring decentralized, permanent data availability.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% block extra_js %}
+<script>
+// Add a subtle mouse-tracking glow effect to the feature cards
+document.querySelectorAll('.feat').forEach(card => {
+  card.addEventListener('mousemove', e => {
+    const rect = card.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    
+    card.style.setProperty('--mouse-x', `${x}px`);
+    card.style.setProperty('--mouse-y', `${y}px`);
+  });
+});
+</script>
+{% endblock %}
+
+{% endblock %}

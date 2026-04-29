@@ -1,0 +1,198 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard{% endblock %}
+{% block extra_css %}
+<style>
+.sensor-row{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.5rem}
+.sensor-chip{
+  padding:4px 10px;border-radius:20px;font-size:.7rem;font-weight:600;
+  font-family:var(--mono);border:1px solid var(--border2);background:var(--bg3);
+  color:var(--text2);
+}
+.sensor-chip.NORMAL  {border-color:rgba(0,230,118,.4);color:var(--green);background:rgba(0,230,118,.06)}
+.sensor-chip.WARNING {border-color:rgba(255,171,0,.4) ;color:var(--amber);background:rgba(255,171,0,.06)}
+.sensor-chip.CRITICAL{border-color:rgba(255,82,82,.4) ;color:var(--red)  ;background:rgba(255,82,82,.06)}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="ph">
+  <div class="breadcrumb"><a href="{% url 'home' %}">Home</a> › Dashboard</div>
+  <div class="ph-title">📊 Dashboard</div>
+  <div class="ph-sub">Hello <strong>{{ user.username }}</strong> — IoT Blockchain Sensor Dataset loaded &amp; ready</div>
+</div>
+
+<!-- KPI Row -->
+<div class="g4" style="margin-bottom:1.2rem">
+  <div class="stat">
+    <div class="stat-ico" style="background:rgba(0,229,255,.1)">📡</div>
+    <div><div class="stat-lbl">Total Records</div><div class="stat-val cyan">{{ stats.rows }}</div></div>
+  </div>
+  <div class="stat">
+    <div class="stat-ico" style="background:rgba(0,230,118,.1)">✅</div>
+    <div><div class="stat-lbl">Normal</div><div class="stat-val green">{{ stats.status_dist.values.0 }}</div></div>
+  </div>
+  <div class="stat">
+    <div class="stat-ico" style="background:rgba(255,171,0,.1)">⚠️</div>
+    <div><div class="stat-lbl">Warning</div><div class="stat-val amber">{{ stats.status_dist.values.1 }}</div></div>
+  </div>
+  <div class="stat">
+    <div class="stat-ico" style="background:rgba(255,82,82,.1)">🚨</div>
+    <div><div class="stat-lbl">Critical</div><div class="stat-val red">{{ stats.status_dist.values.2 }}</div></div>
+  </div>
+</div>
+
+<div class="g2" style="margin-bottom:1.2rem">
+  <!-- Status Doughnut -->
+  <div class="card">
+    <div class="card-hd">📊 Status Distribution
+      <span><a href="{% url 'visualizations' %}" class="btn btn-ghost btn-sm">All Charts →</a></span>
+    </div>
+    <canvas id="statusChart" height="220"></canvas>
+  </div>
+
+  <!-- Location breakdown -->
+  <div class="card">
+    <div class="card-hd">📍 Status by Location</div>
+    <canvas id="locChart" height="220"></canvas>
+  </div>
+</div>
+
+<div class="g2" style="margin-bottom:1.2rem">
+  <!-- Dataset Info -->
+  <div class="card">
+    <div class="card-hd">📁 Dataset Info</div>
+    <table class="dtbl">
+      <tr><td class="muted">Name</td><td class="mono">{{ ds.name }}</td></tr>
+      <tr><td class="muted">Rows</td><td class="mono cyan">{{ stats.rows }}</td></tr>
+      <tr><td class="muted">Columns</td><td class="mono">{{ stats.columns }}</td></tr>
+      <tr><td class="muted">Sensors</td><td class="mono">{{ stats.sensors }} unique devices</td></tr>
+      <tr><td class="muted">Locations</td><td>{% for l in stats.locations %}<span class="badge bi" style="margin:1px">{{ l }}</span>{% endfor %}</td></tr>
+      <tr><td class="muted">Period</td><td class="mono" style="font-size:.7rem">{{ stats.date_range.start }} → {{ stats.date_range.end }}</td></tr>
+      <tr><td class="muted">Missing Values</td><td class="mono {% if stats.missing == 0 %}green{% else %}red{% endif %}">{{ stats.missing }}</td></tr>
+    </table>
+    <div class="btn-row" style="margin-top:1rem">
+      <a href="{% url 'data_explorer' %}" class="btn btn-ghost btn-sm">🔍 Explore Data</a>
+      <a href="{% url 'run_algorithms' %}" class="btn btn-cyan btn-sm">▶ Train Models</a>
+    </div>
+  </div>
+
+  <!-- ML Summary -->
+  <div class="card">
+    <div class="card-hd">🤖 ML Results Summary
+      <span><a href="{% url 'results' %}" class="btn btn-ghost btn-sm">Full Results →</a></span>
+    </div>
+    {% if ml_results %}
+      {% if best %}
+      <div style="background:rgba(0,229,255,.05);border:1px solid rgba(0,229,255,.2);border-radius:8px;padding:1rem;margin-bottom:1rem">
+        <div class="muted" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.07em">Best Model</div>
+        <div style="font-size:1.1rem;font-weight:700;margin:.3rem 0">{{ best.get_algorithm_display }}</div>
+        <div style="display:flex;gap:.8rem;flex-wrap:wrap">
+          <span class="badge bi">Acc {{ best_metrics.accuracy|floatformat:2 }}</span>
+          <span class="badge bn">Prec {{ best_metrics.precision|floatformat:2 }}</span>
+          <span class="badge bp">Recall {{ best_metrics.recall|floatformat:2 }}</span>
+          <span class="badge bw">F1 {{ best_metrics.f1_score|floatformat:2 }}</span>
+        </div>
+      </div>
+      {% endif %}
+      <table class="dtbl">
+        <thead><tr><th>Algorithm</th><th>Accuracy</th><th>F1</th></tr></thead>
+        <tbody>
+        {% for row in ml_summary_rows %}
+        <tr>
+          <td>{{ row.obj.get_algorithm_display }}</td>
+          <td class="mono {% if row.accuracy_pct > 90 %}green{% elif row.accuracy_pct > 75 %}amber{% else %}red{% endif %}">{{ row.accuracy_pct|floatformat:2 }}</td>
+          <td class="mono">{{ row.f1_pct|floatformat:2 }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div style="text-align:center;padding:2rem;color:var(--text2)">
+        <div style="font-size:2.5rem;margin-bottom:.8rem">🤖</div>
+        <p style="margin-bottom:1rem">No models trained yet</p>
+        <a href="{% url 'run_algorithms' %}" class="btn btn-cyan btn-sm">▶ Train All Algorithms</a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Sensor Status Grid -->
+<div class="card">
+  <div class="card-hd">📡 Latest Sensor Readings
+    <span><a href="{% url 'data_explorer' %}" class="btn btn-ghost btn-sm">View All →</a></span>
+  </div>
+  <div class="tbl-wrap">
+    <table class="dtbl">
+      <thead><tr><th>Sensor</th><th>Location</th><th>Temp (°C)</th><th>Vibration (g)</th><th>Pressure (kPa)</th><th>Stress (MPa)</th><th>Battery (%)</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for s in sensor_latest %}
+      <tr>
+        <td class="mono cyan">{{ s.sensor_id }}</td>
+        <td>{{ s.location }}</td>
+        <td class="mono">{{ s.temperature_c|floatformat:2 }}</td>
+        <td class="mono">{{ s.vibration_g|floatformat:3 }}</td>
+        <td class="mono">{{ s.pressure_kpa|floatformat:2 }}</td>
+        <td class="mono">{{ s.structural_stress_mpa|floatformat:2 }}</td>
+        <td class="mono">{{ s.battery_percent|floatformat:1 }}</td>
+        <td>
+          {% if s.status == 'NORMAL' %}<span class="badge bn">✅ NORMAL</span>
+          {% elif s.status == 'WARNING' %}<span class="badge bw">⚠️ WARNING</span>
+          {% else %}<span class="badge bc">🚨 CRITICAL</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+Chart.defaults.color = '#6b82a8';
+Chart.defaults.font.family = 'IBM Plex Sans';
+
+const sLabels = {{ status_labels|safe }};
+const sValues = {{ status_values|safe }};
+const locData = {{ loc_status_json|safe }};
+
+// Status doughnut
+new Chart(document.getElementById('statusChart'), {
+  type: 'doughnut',
+  data: {
+    labels: sLabels,
+    datasets: [{
+      data: sValues,
+      backgroundColor: ['rgba(0,230,118,.7)','rgba(255,171,0,.7)','rgba(255,82,82,.7)'],
+      borderColor: ['#00e676','#ffab00','#ff5252'],
+      borderWidth: 2,
+    }]
+  },
+  options: {
+    cutout: '65%',
+    plugins: { legend: { position: 'bottom', labels: { padding: 12, boxWidth: 10 } } }
+  }
+});
+
+// Location stacked bar
+new Chart(document.getElementById('locChart'), {
+  type: 'bar',
+  data: {
+    labels: locData.locations,
+    datasets: [
+      { label:'NORMAL',   data: locData.normal,   backgroundColor:'rgba(0,230,118,.7)',  borderRadius:3 },
+      { label:'WARNING',  data: locData.warning,  backgroundColor:'rgba(255,171,0,.7)', borderRadius:3 },
+      { label:'CRITICAL', data: locData.critical, backgroundColor:'rgba(255,82,82,.7)', borderRadius:3 },
+    ]
+  },
+  options: {
+    responsive: true,
+    scales: {
+      x: { stacked: true, grid: { display: false }, ticks: { maxRotation: 30, font: { size: 10 } } },
+      y: { stacked: true, grid: { color: '#1a2744' } }
+    },
+    plugins: { legend: { labels: { boxWidth: 10, padding: 10 } } }
+  }
+});
+</script>
+{% endblock %}

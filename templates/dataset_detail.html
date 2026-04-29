@@ -1,0 +1,142 @@
+{% extends 'base.html' %}
+{% block title %}{{ dataset.name }} – IoT Monitor{% endblock %}
+
+{% block extra_css %}
+<style>
+.col-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-top: 0.8rem; }
+.col-tag {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 0.82rem;
+    font-family: var(--mono);
+    color: var(--text2);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.col-tag.numeric { border-color: rgba(0,212,255,0.3); color: var(--accent); }
+.col-tag.categorical { border-color: rgba(124,58,237,0.3); color: #a78bfa; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="breadcrumb">
+        <a href="{% url 'home' %}">Home</a> › <a href="{% url 'dashboard' %}">Dashboard</a> › {{ dataset.name }}
+    </div>
+    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem;">
+        <div>
+            <div class="page-title">📁 {{ dataset.name }}</div>
+            <div class="page-subtitle">Uploaded {{ dataset.uploaded_at|date:"F d, Y" }} • {{ stats.rows }} rows • {{ stats.columns }} columns</div>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <a href="{% url 'run_algorithms' dataset.pk %}" class="btn btn-purple">▶ Run ML Algorithms</a>
+            <a href="{% url 'results' dataset.pk %}" class="btn btn-success">📈 View Results</a>
+            <a href="{% url 'visualizations' dataset.pk %}" class="btn btn-secondary">📊 Visualizations</a>
+        </div>
+    </div>
+</div>
+
+<div class="grid-2" style="margin-bottom:2rem;">
+    <!-- Stats -->
+    <div class="card">
+        <div class="card-header">📋 Dataset Overview</div>
+        <div class="grid-2" style="gap:1rem;">
+            <div>
+                <div style="color:var(--text2); font-size:0.8rem; text-transform:uppercase; letter-spacing:0.05em;">Total Rows</div>
+                <div style="font-size:2rem; font-weight:700; font-family:var(--mono); color:var(--accent);">{{ stats.rows }}</div>
+            </div>
+            <div>
+                <div style="color:var(--text2); font-size:0.8rem; text-transform:uppercase; letter-spacing:0.05em;">Columns</div>
+                <div style="font-size:2rem; font-weight:700; font-family:var(--mono); color:#a78bfa;">{{ stats.columns }}</div>
+            </div>
+            <div>
+                <div style="color:var(--text2); font-size:0.8rem; text-transform:uppercase; letter-spacing:0.05em;">Missing Values</div>
+                <div style="font-size:2rem; font-weight:700; font-family:var(--mono); color:{% if stats.missing_values > 0 %}var(--warning){% else %}var(--accent3){% endif %};">
+                    {{ stats.missing_values }}
+                </div>
+            </div>
+            <div>
+                <div style="color:var(--text2); font-size:0.8rem; text-transform:uppercase; letter-spacing:0.05em;">Target Column</div>
+                <div style="font-size:1.2rem; font-weight:700; color:var(--accent3); font-family:var(--mono);">{{ target_col }}</div>
+            </div>
+        </div>
+
+        <div style="margin-top:1.5rem;">
+            <div style="color:var(--text2); font-size:0.8rem; font-weight:600; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:8px;">Columns</div>
+            <div class="col-grid">
+                {% for col in stats.column_names %}
+                <div class="col-tag {% if col == target_col %}categorical{% else %}numeric{% endif %}">
+                    {% if col == target_col %}🎯{% else %}📡{% endif %} {{ col }}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Target Distribution -->
+    <div class="card">
+        <div class="card-header">🎯 Target Distribution – "{{ target_col }}"</div>
+        <canvas id="pieChart" height="200"></canvas>
+    </div>
+</div>
+
+{% if bc_record %}
+<div class="card" style="margin-bottom:2rem;">
+    <div class="card-header">⛓ Blockchain Integrity Record</div>
+    <div class="grid-2">
+        <div>
+            <div style="color:var(--text2); font-size:0.8rem; margin-bottom:4px;">Block Hash</div>
+            <div style="font-family:var(--mono); font-size:0.82rem; color:var(--accent); word-break:break-all;">{{ bc_record.block_hash }}</div>
+        </div>
+        <div>
+            <div style="color:var(--text2); font-size:0.8rem; margin-bottom:4px;">Data Hash (SHA-256)</div>
+            <div style="font-family:var(--mono); font-size:0.82rem; color:var(--text2); word-break:break-all;">{{ bc_record.data_hash }}</div>
+        </div>
+    </div>
+    <div style="margin-top:1rem; padding-top:1rem; border-top:1px solid var(--border); display:flex; align-items:center; gap:8px;">
+        <span class="badge badge-normal">✅ Integrity Verified</span>
+        <span style="color:var(--text2); font-size:0.82rem;">Block #{{ bc_record.block_index }} • Recorded {{ bc_record.timestamp|date:"M d, Y H:i" }}</span>
+    </div>
+</div>
+{% endif %}
+
+<!-- Preview Table -->
+<div class="card">
+    <div class="card-header">👁️ Data Preview (First 10 Rows)</div>
+    <div class="table-wrap" style="font-size:0.82rem;">
+        {{ preview|safe }}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const labels = {{ target_dist_labels|safe }};
+const values = {{ target_dist_values|safe }};
+const colors = ['#10b981', '#f59e0b', '#ef4444', '#00d4ff', '#7c3aed', '#ec4899'];
+
+new Chart(document.getElementById('pieChart'), {
+    type: 'doughnut',
+    data: {
+        labels: labels,
+        datasets: [{
+            data: values,
+            backgroundColor: colors.slice(0, labels.length),
+            borderColor: '#0a0e1a',
+            borderWidth: 3,
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: {
+                labels: { color: '#94a3b8', font: { family: 'Space Grotesk', size: 13 } }
+            }
+        }
+    }
+});
+</script>
+{% endblock %}

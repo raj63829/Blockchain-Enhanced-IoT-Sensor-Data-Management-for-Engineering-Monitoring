@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}Login{% endblock %}
+{% block extra_css %}
+<style>
+.auth-wrap{max-width:420px;margin:3rem auto}
+.auth-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:2.2rem}
+.auth-title{font-size:1.4rem;font-weight:700;margin-bottom:.3rem}
+.auth-sub{color:var(--text2);font-size:.85rem;margin-bottom:1.8rem}
+.auth-foot{text-align:center;margin-top:1.2rem;font-size:.82rem;color:var(--text2)}
+.auth-foot a{color:var(--cyan);text-decoration:none}
+</style>
+{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-title">Welcome Back 👋</div>
+    <div class="auth-sub">Sign in to your monitoring dashboard</div>
+    <form method="post">{% csrf_token %}
+      <div class="fgroup"><label class="flabel">Username</label>
+        <input name="username" class="finput" placeholder="Enter username" autofocus></div>
+      <div class="fgroup"><label class="flabel">Password</label>
+        <input type="password" name="password" class="finput" placeholder="Enter password"></div>
+      {% if form.errors %}<div class="flash flash-error">❌ Invalid credentials, please try again.</div>{% endif %}
+      <button type="submit" class="btn btn-cyan" style="width:100%;justify-content:center;margin-top:.5rem">Login →</button>
+    </form>
+    <div class="auth-foot">No account? <a href="{% url 'register' %}">Register here</a></div>
+  </div>
+</div>
+{% endblock %}

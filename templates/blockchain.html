@@ -1,0 +1,346 @@
+{% extends 'base.html' %}
+{% block title %}Blockchain Record{% endblock %}
+{% block content %}
+<div class="ph">
+  <div class="breadcrumb"><a href="{% url 'home' %}">Home</a> › <a href="{% url 'dashboard' %}">Dashboard</a> › Blockchain</div>
+  <div class="ph-title">⛓ Blockchain Integrity Center</div>
+  <div class="ph-sub">Dual-layer verification — SHA-256 Python chain + Ethereum smart contract (hello-eth)</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     LAYER 1 — Python SHA-256 Blockchain
+═══════════════════════════════════════════════════════ -->
+<div style="margin-bottom:.5rem">
+  <span style="font-size:.7rem;text-transform:uppercase;letter-spacing:.12em;color:var(--cyan);font-weight:700">🔵 Layer 1 — Python SHA-256 Blockchain</span>
+</div>
+
+<div class="g2" style="margin-bottom:1.2rem">
+  <div class="card" style="border-color:rgba(0,229,255,.3);background:rgba(0,229,255,.03)">
+    <div class="card-hd">⛓ Block Details</div>
+    {% if bc %}
+    <table class="dtbl">
+      <tr><td class="muted" style="width:140px">Block Index</td>
+          <td><span class="badge bi" style="font-size:.82rem;padding:4px 12px"># {{ bc.block_index }}</span></td></tr>
+      <tr><td class="muted">Timestamp</td>
+          <td class="mono" style="font-size:.78rem">{{ bc.created_at }}</td></tr>
+      <tr><td class="muted">Nonce</td>
+          <td class="mono cyan">{{ bc.nonce }}</td></tr>
+      <tr><td class="muted">Status</td>
+          <td><span class="badge bn">✅ Verified</span></td></tr>
+    </table>
+    {% else %}
+    <p class="muted">No blockchain record yet.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-hd">📊 Dataset Summary</div>
+    <table class="dtbl">
+      <tr><td class="muted">Name</td><td>{{ ds.name }}</td></tr>
+      <tr><td class="muted">Records</td><td class="mono cyan">{{ ds.rows }}</td></tr>
+      <tr><td class="muted">Columns</td><td class="mono">{{ ds.columns }}</td></tr>
+      <tr><td class="muted">Uploaded</td><td class="mono" style="font-size:.78rem">{{ ds.uploaded_at }}</td></tr>
+    </table>
+  </div>
+</div>
+
+{% if bc %}
+<div class="card" style="margin-bottom:1.2rem">
+  <div class="card-hd">🔐 Cryptographic Hashes</div>
+  <div class="fgroup" style="margin-bottom:.8rem">
+    <label class="flabel">Block Hash (SHA-256)</label>
+    <div style="background:var(--bg2);border:1px solid var(--border2);border-radius:7px;padding:10px 14px;font-family:var(--mono);font-size:.8rem;color:var(--cyan);word-break:break-all">{{ bc.block_hash }}</div>
+  </div>
+  <div class="fgroup" style="margin-bottom:.8rem">
+    <label class="flabel">Data Hash (SHA-256 of CSV file)</label>
+    <div style="background:var(--bg2);border:1px solid var(--border2);border-radius:7px;padding:10px 14px;font-family:var(--mono);font-size:.8rem;color:var(--text);word-break:break-all">{{ bc.data_hash }}</div>
+  </div>
+  <div class="fgroup" style="margin-bottom:.8rem">
+    <label class="flabel">Merkle Root</label>
+    <div style="background:var(--bg2);border:1px solid var(--border2);border-radius:7px;padding:10px 14px;font-family:var(--mono);font-size:.8rem;color:var(--text2);word-break:break-all">{{ bc.merkle_root }}</div>
+  </div>
+  <div class="fgroup" style="margin-bottom:0">
+    <label class="flabel">Previous Hash (Genesis)</label>
+    <div style="background:var(--bg2);border:1px solid var(--border2);border-radius:7px;padding:10px 14px;font-family:var(--mono);font-size:.8rem;color:var(--text3);word-break:break-all">{{ bc.previous_hash }}</div>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:2rem">
+  <div class="card-hd">🔗 Blockchain Visual</div>
+  <div style="display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;padding:.5rem 0">
+    <div style="background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:.8rem 1.2rem;text-align:center;min-width:120px">
+      <div style="font-size:.65rem;color:var(--text2);text-transform:uppercase;margin-bottom:.3rem">Genesis</div>
+      <div style="font-family:var(--mono);font-size:.7rem;color:var(--text3)">{{ bc.previous_hash|slice:":12" }}…</div>
+    </div>
+    <div style="color:var(--cyan);font-size:1.5rem">→</div>
+    <div style="background:rgba(0,229,255,.06);border:2px solid rgba(0,229,255,.4);border-radius:8px;padding:.8rem 1.2rem;text-align:center;min-width:180px">
+      <div style="font-size:.65rem;color:var(--cyan);text-transform:uppercase;font-weight:700;margin-bottom:.3rem">Block #{{ bc.block_index }}</div>
+      <div style="font-family:var(--mono);font-size:.7rem;color:var(--cyan)">{{ bc.block_hash|slice:":20" }}…</div>
+      <div style="font-size:.65rem;color:var(--text2);margin-top:.3rem">nonce={{ bc.nonce }}</div>
+    </div>
+    <div style="color:var(--text3);font-size:1.5rem">→</div>
+    <div style="background:var(--bg3);border:1px dashed var(--border2);border-radius:8px;padding:.8rem 1.2rem;text-align:center;min-width:120px">
+      <div style="font-size:.65rem;color:var(--text3);text-transform:uppercase;margin-bottom:.3rem">Next Block</div>
+      <div style="color:var(--text3);font-size:.8rem">Pending…</div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- ═══════════════════════════════════════════════════════
+     LAYER 2 — Ethereum Smart Contract (hello-eth)
+═══════════════════════════════════════════════════════ -->
+<div style="margin-bottom:.5rem">
+  <span style="font-size:.7rem;text-transform:uppercase;letter-spacing:.12em;color:#a78bfa;font-weight:700">🟣 Layer 2 — Ethereum Smart Contract (hello-eth)</span>
+</div>
+
+<div class="g2" style="margin-bottom:1.2rem">
+  <!-- Connection Status Card -->
+  <div class="card" style="border-color:rgba(167,139,250,.3);background:rgba(167,139,250,.03)">
+    <div class="card-hd" style="display:flex;align-items:center;justify-content:space-between">
+      <span>🔌 Node Connection</span>
+      <button id="refreshBtn" onclick="refreshEthStatus()"
+        style="font-size:.7rem;padding:4px 12px;border-radius:6px;border:1px solid rgba(167,139,250,.4);
+               background:rgba(167,139,250,.1);color:#a78bfa;cursor:pointer">
+        ↻ Refresh
+      </button>
+    </div>
+    <table class="dtbl" id="ethStatusTable">
+      <tr>
+        <td class="muted" style="width:150px">Status</td>
+        <td id="connStatus">
+          {% if eth_status.connected %}
+            <span class="badge bn">🟢 Live — Connected</span>
+          {% else %}
+            <span class="badge bc">🔴 Offline</span>
+          {% endif %}
+        </td>
+      </tr>
+      <tr>
+        <td class="muted">RPC Endpoint</td>
+        <td class="mono" style="font-size:.78rem" id="rpcUrl">{{ eth_status.rpc_url }}</td>
+      </tr>
+      <tr>
+        <td class="muted">Block Number</td>
+        <td class="mono cyan" id="blockNum">
+          {% if eth_status.block_number is not None %}{{ eth_status.block_number }}{% else %}—{% endif %}
+        </td>
+      </tr>
+      <tr>
+        <td class="muted">Default Account</td>
+        <td class="mono" style="font-size:.75rem" id="account">
+          {% if eth_status.account %}{{ eth_status.account }}{% else %}—{% endif %}
+        </td>
+      </tr>
+      <tr>
+        <td class="muted">IPFS</td>
+        <td id="ipfsStatus">
+          {% if eth_status.ipfs_connected %}
+            <span class="badge bn">🟢 Connected (port 5001)</span>
+          {% else %}
+            <span style="color:var(--text3);font-size:.82rem">⚪ Offline / not installed</span>
+          {% endif %}
+        </td>
+      </tr>
+    </table>
+    {% if eth_status.error %}
+    <div style="margin-top:.8rem;padding:8px 12px;border-radius:7px;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);font-size:.78rem;color:#f87171">
+      {{ eth_status.error }}
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Contract Info Card -->
+  <div class="card" style="border-color:rgba(167,139,250,.3)">
+    <div class="card-hd">📄 Smart Contract</div>
+    <table class="dtbl">
+      <tr>
+        <td class="muted" style="width:150px">Name</td>
+        <td><span style="color:#a78bfa;font-weight:600">SmartContract.sol</span></td>
+      </tr>
+      <tr>
+        <td class="muted">Address</td>
+        <td class="mono" style="font-size:.75rem;word-break:break-all" id="contractAddr">
+          {% if eth_status.contract_address %}{{ eth_status.contract_address }}
+          {% else %}<span style="color:var(--text3)">Not deployed — run <code>truffle migrate</code></span>{% endif %}
+        </td>
+      </tr>
+      <tr>
+        <td class="muted">Contract Loaded</td>
+        <td>
+          {% if eth_status.contract_loaded %}<span class="badge bn">✅ Yes</span>
+          {% else %}<span class="badge bc">❌ No</span>{% endif %}
+        </td>
+      </tr>
+      <tr>
+        <td class="muted">Network Port</td>
+        <td class="mono cyan">9545 <span style="color:var(--text3);font-size:.75rem">(truffle develop)</span></td>
+      </tr>
+      <tr>
+        <td class="muted">Compiler</td>
+        <td class="mono" style="font-size:.78rem">Solidity 0.8.11</td>
+      </tr>
+    </table>
+
+    <!-- Deploy Instructions -->
+    {% if not eth_status.connected %}
+    <div style="margin-top:1rem;padding:10px 14px;border-radius:8px;background:rgba(167,139,250,.06);border:1px solid rgba(167,139,250,.2)">
+      <div style="font-size:.72rem;color:#a78bfa;font-weight:700;margin-bottom:.5rem">▶ How to go Live</div>
+      <div style="font-family:var(--mono);font-size:.72rem;color:var(--text2);line-height:1.7">
+        cd hello-eth<br>
+        truffle develop            <span style="color:var(--text3)"># starts blockchain on :9545</span><br>
+        &gt; migrate --reset        <span style="color:var(--text3)"># deploys SmartContract</span><br>
+        <span style="color:var(--text3)"># Copy address → settings.py ETHEREUM_CONTRACT_ADDRESS</span>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Quick-Store Panel -->
+<div class="card" style="margin-bottom:1.2rem;border-color:rgba(167,139,250,.3)">
+  <div class="card-hd">⚡ Quick Store on Ethereum</div>
+  <p style="color:var(--text2);font-size:.84rem;margin-bottom:1rem">
+    Manually push a custom IoT reading to the smart contract on-chain.
+  </p>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.7rem;margin-bottom:.8rem">
+    <div class="fgroup">
+      <label class="flabel">Sensor ID</label>
+      <input id="q_sensor" class="finput" value="SENSOR_001" style="padding:7px 10px;font-size:.82rem">
+    </div>
+    <div class="fgroup">
+      <label class="flabel">Location</label>
+      <input id="q_location" class="finput" value="Bridge_A" style="padding:7px 10px;font-size:.82rem">
+    </div>
+    <div class="fgroup">
+      <label class="flabel">Status</label>
+      <select id="q_status" class="finput" style="padding:7px 10px;font-size:.82rem">
+        <option>NORMAL</option><option>WARNING</option><option>CRITICAL</option>
+      </select>
+    </div>
+  </div>
+  <button onclick="quickStore()" id="quickStoreBtn"
+    style="padding:9px 22px;border-radius:8px;border:none;background:linear-gradient(135deg,#7c3aed,#a78bfa);
+           color:#fff;font-weight:600;cursor:pointer;font-size:.84rem">
+    ⛓ Store on Ethereum
+  </button>
+  <div id="quickStoreResult" style="margin-top:.8rem;display:none"></div>
+</div>
+
+<!-- Recent Ethereum Records -->
+{% if recent_eth_records %}
+<div class="card" style="margin-bottom:1.5rem">
+  <div class="card-hd">🕒 Recent On-Chain Records</div>
+  <div style="overflow-x:auto">
+    <table class="dtbl" style="width:100%;font-size:.78rem">
+      <thead>
+        <tr style="color:var(--text2)">
+          <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border2)">#</th>
+          <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border2)">Status</th>
+          <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border2)">Tx Hash</th>
+          <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border2)">IPFS CID</th>
+          <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border2)">Payload</th>
+          <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border2)">Time</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for rec in recent_eth_records %}
+        <tr>
+          <td style="padding:6px 8px;color:var(--text3)">{{ rec.id }}</td>
+          <td style="padding:6px 8px">
+            {% if rec.status == 'confirmed' %}<span class="badge bn" style="font-size:.68rem">✅ {{ rec.status }}</span>
+            {% elif rec.status == 'offline' %}<span class="badge bc" style="font-size:.68rem;background:rgba(100,100,100,.15);color:#9ca3af">🔴 offline</span>
+            {% else %}<span class="badge bc" style="font-size:.68rem">❌ {{ rec.status }}</span>{% endif %}
+          </td>
+          <td style="padding:6px 8px;font-family:var(--mono);color:var(--cyan)">
+            {% if rec.tx_hash %}{{ rec.tx_hash|slice:":14" }}…{% else %}<span style="color:var(--text3)">—</span>{% endif %}
+          </td>
+          <td style="padding:6px 8px;font-family:var(--mono);font-size:.72rem;color:var(--text2)">
+            {% if rec.ipfs_cid %}{{ rec.ipfs_cid|slice:":14" }}…{% else %}<span style="color:var(--text3)">—</span>{% endif %}
+          </td>
+          <td style="padding:6px 8px;color:var(--text2);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+            {{ rec.stored_data_json|slice:":60" }}
+          </td>
+          <td style="padding:6px 8px;color:var(--text3);font-size:.72rem">{{ rec.created_at|date:"M d H:i" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<!-- Architecture Overview -->
+<div class="card" style="margin-bottom:1rem">
+  <div class="card-hd">🏗 Architecture</div>
+  <div style="font-family:var(--mono);font-size:.78rem;color:var(--text2);line-height:2;padding:.5rem 0">
+    <span style="color:var(--cyan)">IoT Sensors</span>
+    &nbsp;→&nbsp; <span style="color:var(--text)">Django Views</span>
+    &nbsp;→&nbsp; <span style="color:var(--cyan)">Layer 1: Python SHA-256 Chain</span> (SQLite BlockchainRecord)<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;↓<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#a78bfa">blockchain_service.py (web3.py)</span><br>
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;↓<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#a78bfa">Layer 2: Ethereum (hello-eth) SmartContract.sol</span> on :9545<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;↓<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#34d399">IPFS (optional pin)</span> on :5001
+  </div>
+</div>
+
+<script>
+const CSRF = '{{ csrf_token }}';
+
+async function refreshEthStatus() {
+  document.getElementById('refreshBtn').textContent = '…';
+  try {
+    const r = await fetch("{% url 'eth_status' %}");
+    const d = await r.json();
+    document.getElementById('connStatus').innerHTML = d.connected
+      ? '<span class="badge bn">🟢 Live — Connected</span>'
+      : '<span class="badge bc">🔴 Offline</span>';
+    document.getElementById('blockNum').textContent   = d.block_number ?? '—';
+    document.getElementById('account').textContent    = d.account ?? '—';
+    document.getElementById('rpcUrl').textContent     = d.rpc_url ?? '—';
+    document.getElementById('contractAddr').textContent = d.contract_address || 'Not deployed';
+  } catch(e) {
+    console.error(e);
+  }
+  document.getElementById('refreshBtn').textContent = '↻ Refresh';
+}
+
+async function quickStore() {
+  const btn = document.getElementById('quickStoreBtn');
+  const res = document.getElementById('quickStoreResult');
+  btn.disabled = true; btn.textContent = '⏳ Storing…';
+  res.style.display = 'none';
+
+  try {
+    const r = await fetch("{% url 'eth_store' %}", {
+      method: 'POST',
+      headers: {'Content-Type':'application/json','X-CSRFToken': CSRF},
+      body: JSON.stringify({
+        sensor_id:  document.getElementById('q_sensor').value,
+        location:   document.getElementById('q_location').value,
+        status:     document.getElementById('q_status').value,
+        confidence: 0,
+      })
+    });
+    const d = await r.json();
+    res.style.display = 'block';
+    if (d.success) {
+      res.innerHTML = `<div style="padding:10px 14px;border-radius:8px;background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.3);font-size:.8rem;color:#34d399">
+        ✅ Stored! Tx: <span style="font-family:var(--mono)">${d.tx_hash}</span>
+        ${d.ipfs_cid ? '<br>📌 IPFS CID: <span style="font-family:var(--mono)">'+d.ipfs_cid+'</span>' : ''}
+      </div>`;
+    } else {
+      res.innerHTML = `<div style="padding:10px 14px;border-radius:8px;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);font-size:.8rem;color:#f87171">
+        ⚠️ ${d.error || 'Unknown error'}
+      </div>`;
+    }
+  } catch(e) {
+    res.style.display = 'block';
+    res.innerHTML = `<div style="padding:10px 14px;border-radius:8px;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);font-size:.8rem;color:#f87171">Request failed: ${e}</div>`;
+  }
+  btn.disabled = false; btn.textContent = '⛓ Store on Ethereum';
+}
+</script>
+{% endblock %}
